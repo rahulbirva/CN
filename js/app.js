@@ -4,7 +4,7 @@
   const CURRICULUM = window.CN_CURRICULUM;
   const SIMULATORS = window.CN_SIMULATORS;
   const TESTER = window.CN_TESTER;
-  const STORAGE_KEY = 'cn_lab_trainer_v1';
+  const STORAGE_KEY = 'cn_lab_trainer_v2';
 
   function currentHHMM() {
     const d = new Date();

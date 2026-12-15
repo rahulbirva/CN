@@ -398,10 +398,9 @@ $ns queue-limit $n3 $n5 50
 #===================================
 Agent/Ping instproc recv {from rtt} {
   $self instvar node_
-  puts "Node [$node_ id] receives response from $from with RTT=$rtt ms"
-}
+  puts "Node [$node_ id] receives response from $from with RTT=$rtt ms" }
 
-#Setup a Ping connection (n0 -> n4)
+#Setup a TCP connection
 set p0 [new Agent/Ping]
 $ns attach-agent $n0 $p0
 set p3 [new Agent/Ping]
@@ -409,7 +408,7 @@ $ns attach-agent $n4 $p3
 $ns connect $p0 $p3
 $p0 set packetSize_ 1500
 
-#Setup a Ping connection (n1 -> n5)
+#Setup a TCP connection
 set p1 [new Agent/Ping]
 $ns attach-agent $n1 $p1
 set p4 [new Agent/Ping]
@@ -462,7 +461,7 @@ $ns run`,
   }
 }
 END{
-  printf("No. of packets dropped = %d\\n", Count);
+  printf("No. of packets dropped = %d", Count);
 }`,
           scaffold: `BEGIN{
   // Initialize Count=0
@@ -643,8 +642,9 @@ $ns queue-limit $n1 $n2 50
 $ns duplex-link $n2 $n3 100.0Mb 10ms DropTail
 $ns queue-limit $n2 $n3 50
 
-# Ethernet LAN (802.3) connecting n3, n4, n5
-set lan [$ns newLan "$n3 $n4 $n5" 1Mb 40ms LL Queue/DropTail Mac/802_3 Channel]
+#Links Definition
+set lan [$ns newLan "$n3 $n4 $n5" 1Mb 40ms LLQueue/DropTail Mac/802_3 channel]
+#Give node position (for NAM)
 
 #===================================
 #        Agents Definition
@@ -676,13 +676,12 @@ $ftp1 attach-agent $tcp1
 $ns at 1.0 "$ftp1 start"
 $ns at 9.0 "$ftp1 stop"
 
-# Trace Congestion Window (cwnd_)
+#Applications definition
 set f1 [open f1.tr w]
 $tcp0 attach $f1
-$tcp0 trace cwnd_
-
 set f2 [open f2.tr w]
 $tcp1 attach $f2
+$tcp0 trace cwnd_
 $tcp1 trace cwnd_
 
 #===================================
@@ -713,7 +712,7 @@ $ns run`,
           solution: `BEGIN{
 }
 {
-  if($6 == "cwnd_")
+  if("$6 == cwnd_")
   {
     printf("%f\\t%f\\n", $1, $7);
   }
@@ -1565,11 +1564,8 @@ public class ContentsServer
     }
 
     System.out.println("Contents of the file is sent...");
-    sock.close();
-    sersock.close(); // closing network sockets
-    pwrite.close();
-    fileRead.close();
-    contentRead.close();
+    sock.close(); sersock.close(); // closing network sockets
+    pwrite.close(); fileRead.close(); contentRead.close();
   }
 }`,
           scaffold: `import java.net.*;
@@ -1599,7 +1595,7 @@ public class ContentsClient
     Socket sock = new Socket("127.0.0.1", 4000);
 
     // reading the file name from keyboard. Uses input stream
-    System.out.print("Enter the file name: ");
+    System.out.print("Enter the file name");
     BufferedReader keyRead = new BufferedReader(new InputStreamReader(System.in));
     String fname = keyRead.readLine();
 
@@ -1614,15 +1610,13 @@ public class ContentsClient
     BufferedReader socketRead = new BufferedReader(new InputStreamReader(istream));
 
     String str;
-    while((str = socketRead.readLine()) != null) // reading line-by-line
+    while((str = socketRead.readLine()) != null)
+    // reading line-by-line
     {
       System.out.println(str);
     }
 
-    pwrite.close();
-    socketRead.close();
-    keyRead.close();
-    sock.close();
+    pwrite.close(); socketRead.close(); keyRead.close();
   }
 }`,
           scaffold: `import java.net.*;
@@ -1748,18 +1742,16 @@ while((str = socketRead.readLine()) != null) {
           solution: `//DSender.java
 import java.net.*;
 import java.util.*;
-
 public class DSender
 {
   public static void main(String[] args) throws Exception
   {
     DatagramSocket ds = new DatagramSocket();
-    Scanner s = new Scanner(System.in);
+    Scanner s=new Scanner(System.in);
     System.out.println("Enter the Message and press ENTER to Send");
     String str = s.nextLine();
     InetAddress ip = InetAddress.getByName("127.0.0.1");
-    // NOTE: Use port 3000 on Linux (PDF port 21 needs root privileges)
-    DatagramPacket dp = new DatagramPacket(str.getBytes(), str.length(), ip, 3000);
+    DatagramPacket dp = new DatagramPacket(str.getBytes(), str.length(), ip, 21);
     ds.send(dp);
     ds.close();
   }
@@ -1772,7 +1764,7 @@ public class DSender {
     // 1. Create DatagramSocket ds = new DatagramSocket();
     // 2. Read message string using Scanner.nextLine()
     // 3. Resolve InetAddress.getByName("127.0.0.1")
-    // 4. Wrap bytes in DatagramPacket(str.getBytes(), str.length(), ip, 3000)
+    // 4. Wrap bytes in DatagramPacket(str.getBytes(), str.length(), ip, 21)
     // 5. ds.send(dp); ds.close();
   }
 }`,
@@ -1782,13 +1774,11 @@ public class DSender {
           name: 'DReceiver.java',
           solution: `//DReceiver.java
 import java.net.*;
-
 public class DReceiver
 {
   public static void main(String[] args) throws Exception
   {
-    // NOTE: Must match DSender port (3000 on Linux; PDF shows 21)
-    DatagramSocket ds = new DatagramSocket(3000);
+    DatagramSocket ds = new DatagramSocket(21);
     byte[] buf = new byte[1024];
     DatagramPacket dp = new DatagramPacket(buf, 1024);
     ds.receive(dp);
@@ -1802,7 +1792,7 @@ public class DReceiver
 
 public class DReceiver {
   public static void main(String[] args) throws Exception {
-    // 1. Bind DatagramSocket ds = new DatagramSocket(3000);
+    // 1. Bind DatagramSocket ds = new DatagramSocket(21);
     // 2. Allocate byte[] buf = new byte[1024];
     // 3. Create DatagramPacket dp = new DatagramPacket(buf, 1024);
     // 4. Call ds.receive(dp);
@@ -1872,8 +1862,8 @@ ds.close();`,
           { id: 'b7', level: 'guided', answer: 'receive', hint: 'Blocking DatagramSocket method waiting for an incoming packet' },
           { id: 'b8', level: 'guided', answer: 'getData', hint: 'DatagramPacket method returning the received byte buffer' },
           { id: 'b9', level: 'hard', answer: 'nextLine', hint: 'Scanner method reading an entire line including spaces' },
-          { id: 'b10', level: 'hard', answer: '3000', accept: ['3000', '21'], hint: 'Destination UDP port (3000 safe on Linux; PDF uses 21)' },
-          { id: 'b11', level: 'hard', answer: '3000', accept: ['3000', '21'], hint: 'Listening port matching DSender' },
+          { id: 'b10', level: 'hard', answer: '21', accept: ['21', '3000'], hint: 'Destination UDP port (PDF uses 21; use 3000 on Linux if non-root)' },
+          { id: 'b11', level: 'hard', answer: '21', accept: ['21', '3000'], hint: 'Listening port matching DSender (PDF uses 21; 3000 on Linux)' },
           { id: 'b12', level: 'hard', answer: 'byte', hint: 'Primitive array type used as UDP receive buffer' },
           { id: 'b13', level: 'hard', answer: '1024', hint: 'Buffer size in bytes' },
           { id: 'b14', level: 'hard', answer: 'getLength', hint: 'Method returning actual received payload byte count' }
@@ -1918,49 +1908,40 @@ class RSA
     return (int) k;
   }
 
-  public static void main(String arg[]) throws Exception
+  public static void main (String arg[])throws Exception
   {
-    Scanner s = new Scanner(System.in);
-    InputStreamReader r = new InputStreamReader(System.in);
-    BufferedReader br = new BufferedReader(r);
+    Scanner s=new Scanner(System.in);
+    InputStreamReader r=new InputStreamReader(System.in);
+    BufferedReader br=new BufferedReader(r);
     String msg1;
-    int pt[] = new int[100];
-    int ct[] = new int[100];
-    int a, b, n, d, e, Z, p, q, i, temp, et;
-
+    int pt[]=new int[100];
+    int ct[]=new int[100];
+    int a,b, n, d, e,Z, p, q, i,temp,et;
     System.out.println("Enter prime No.s p,q :");
-    p = s.nextInt();
-    q = s.nextInt();
-    n = p * q;
-    Z = (p - 1) * (q - 1);
-
+    p=s.nextInt();
+    q=s.nextInt();
+    n = p*q;
+    Z=(p-1)*(q-1);
     System.out.println("\\nSelect e value:");
-    e = s.nextInt();
-
+    e=s.nextInt();
     System.out.printf("Enter message : ");
-    msg1 = br.readLine();
-    char msg[] = msg1.toCharArray();
-
-    for(i=0; i<msg.length; i++)
-      pt[i] = msg[i];
-
-    for(d=1; d<Z; ++d)
-      if(((e * d) % Z) == 1) break;
-
-    System.out.println("p=" + p + "\\tq=" + q + "\\tn=" + n + "\\tz=" + Z + "\\te=" + e + "\\td=" + d);
-
+    msg1=br.readLine();
+    char msg[]=msg1.toCharArray();
+    for(i=0;i<msg.length;i++)
+      pt[i]=msg[i];
+    for(d=1;d<Z;++d)
+      if(((e*d)%Z)==1) break;
+    System.out.println("p="+" "+p+"\\tq="+q+"\\tn="+n+"\\tz="+Z+"\\te="+e+"\\td="+d);
     System.out.println("\\nCipher Text = ");
     for(i=0; i<msg.length; i++)
-      ct[i] = mult(pt[i], e, n);
+      ct[i] = mult(pt[i], e,n);
     for(i=0; i<msg.length; i++)
-      System.out.print("\\t" + ct[i]);
-
+      System.out.print("\\t"+ct[i]);
     System.out.println("\\nPlain Text = ");
     for(i=0; i<msg.length; i++)
-      pt[i] = mult(ct[i], d, n);
+      pt[i] = mult(ct[i], d,n) ;
     for(i=0; i<msg.length; i++)
       System.out.print((char)pt[i]);
-    System.out.println();
   }
 }`,
           scaffold: `import java.util.*;
@@ -2096,48 +2077,42 @@ class RSA {
         {
           name: 'Leakybucket.java',
           solution: `import java.util.*;
-
-class Leakybucket
+class pg12
 {
   public static void main(String args[])
   {
-    Scanner sc = new Scanner(System.in);
-    int i, size, nop, opr, temp = 0;
-    int[] datarate = new int[100];
-
+    Scanner sc=new Scanner(System.in);
+    int i,size,nop,opr,temp=0;
+    int[] datarate=new int[100];
     System.out.println("enter the bucket size");
-    size = sc.nextInt();
-
+    size=sc.nextInt();
     System.out.println("enter the number of packets");
-    nop = sc.nextInt();
-
-    System.out.println("enter the data rate");
-    for(i=0; i<nop; i++)
-      datarate[i] = sc.nextInt();
-
+    nop=sc.nextInt();
+    System.out.println("enter the dara rate");
+    for(i=0;i<nop;i++)
+      datarate[i]=sc.nextInt();
     System.out.println("enter the output rate");
-    opr = sc.nextInt();
-
-    for(i=0; i<nop; i++)
+    opr=sc.nextInt();
+    for(i=0;i<nop;i++)
     {
-      if(datarate[i] > size)
+      if(datarate[i]>size)
         System.out.println("bucket overflow");
       else
       {
-        temp = datarate[i];
-        while(temp > opr)
+        temp=datarate[i];
+        while(temp>opr)
         {
-          System.out.println("packet transmission" + opr);
-          temp = temp - opr;
+          System.out.println("packet transmission"+opr);
+          temp=temp-opr;
         }
-        System.out.println("packet transmission" + temp);
+        System.out.println("packet transmission"+temp);
       }
     }
   }
 }`,
           scaffold: `import java.util.*;
 
-class Leakybucket {
+class pg12 {
   public static void main(String args[]) {
     // 1. Read bucket size (size), number of packets (nop), datarate[0..nop-1], output rate (opr)
     // 2. For each packet i from 0 to nop-1:
@@ -2213,7 +2188,7 @@ class {{b1}}
   }
 }`,
         blanks: [
-          { id: 'b1', level: 'guided', answer: 'Leakybucket', accept: ['Leakybucket', 'pg12'], hint: 'Class name matching Leakybucket.java (PDF code wrote pg12)' },
+          { id: 'b1', level: 'guided', answer: 'pg12', accept: ['pg12', 'Leakybucket'], hint: 'Class name as printed in PDF page 32 (or Leakybucket to match filename)' },
           { id: 'b2', level: 'guided', answer: 'size', hint: 'Variable storing maximum bucket capacity' },
           { id: 'b3', level: 'guided', answer: 'nop', hint: 'Variable storing number of packets' },
           { id: 'b4', level: 'guided', answer: 'opr', hint: 'Variable storing constant output/leak rate' },

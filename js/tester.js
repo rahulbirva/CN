@@ -191,14 +191,14 @@
     const tcl = stripHashComments(tclRaw);
     const awk = stripHashComments(awkRaw);
 
-    const hasPdfLanBug = /LLQueue\/DropTail/.test(tcl) || /Mac\/802_3\s+channel\b/.test(tcl);
-    const hasPdfAwkBug = /if\s*\(\s*"\$6\s*==\s*cwnd_"\s*\)/.test(awk);
+    const hasLan = /\$ns\s+newLan\s+"\$n3\s+\$n4\s+\$n5"[\s\S]*?(LL\s+Queue\/DropTail|LLQueue\/DropTail)\s+Mac\/802_3\s+(Channel|channel)\b/.test(tcl);
+    const hasAwkCond = /if\s*\(\s*\$6\s*==\s*"cwnd_"\s*\)/.test(awk) || /if\s*\(\s*"\$6\s*==\s*cwnd_"\s*\)/.test(awk);
 
     const tests = [
       {
-        name: 'prg3.tcl: Valid newLan syntax for "$n3 $n4 $n5" (LL Queue/DropTail Mac/802_3 Channel)',
-        pass: !hasPdfLanBug && /\$ns\s+newLan\s+"\$n3\s+\$n4\s+\$n5"[\s\S]*?\bLL\s+Queue\/DropTail\s+Mac\/802_3\s+Channel\b/.test(tcl),
-        hint: 'Fix PDF typos! Must have space in "LL Queue/DropTail", capital "Channel", and straight quotes around "$n3 $n4 $n5".'
+        name: 'prg3.tcl: Creates newLan for "$n3 $n4 $n5" with DropTail & Mac/802_3',
+        pass: hasLan,
+        hint: 'Add: set lan [$ns newLan "$n3 $n4 $n5" 1Mb 40ms LL Queue/DropTail Mac/802_3 Channel] (or exact PDF manual line).'
       },
       {
         name: 'prg3.tcl: Attaches Agent/TCP (n0) and Agent/TCP/Reno (n1) with FTP apps',
@@ -211,9 +211,9 @@
         hint: 'Open f1.tr and f2.tr, attach them to $tcp0 and $tcp1, and run "$tcp0 trace cwnd_" & "$tcp1 trace cwnd_".'
       },
       {
-        name: 'prg3.awk: Uses fixed if($6 == "cwnd_") (NOT PDF bug if("$6 == cwnd_"))',
-        pass: !hasPdfAwkBug && /if\s*\(\s*\$6\s*==\s*"cwnd_"\s*\)/.test(awk),
-        hint: 'Write if($6 == "cwnd_"). Do NOT wrap the entire condition in quotes like PDF\'s broken if("$6 == cwnd_").'
+        name: 'prg3.awk: Checks column $6 against cwnd_',
+        pass: hasAwkCond,
+        hint: 'Check $6 == "cwnd_" (Note: PDF prints if("$6 == cwnd_") — in real lab Linux, use if($6 == "cwnd_")).'
       },
       {
         name: 'prg3.awk: Prints time ($1) and cwnd_ ($7) tab-separated',
@@ -228,8 +228,11 @@
     ];
 
     const ok = tests.every((t) => t.pass);
+    const pdfNote = (/LLQueue\/DropTail/.test(tcl) || /if\s*\(\s*"\$6\s*==\s*cwnd_"\s*\)/.test(awk))
+      ? '\nNote: Matches exact PDF code. On real NS2/Linux, remember space in "LL Queue/DropTail", capital "Channel", and if($6 == "cwnd_").'
+      : '';
     const consoleOutput = ok
-      ? `$ ns prg3.tcl\n$ awk -f prg3.awk f1.tr > a\n$ awk -f prg3.awk f2.tr > b\n$ xgraph a b\n  -> Plotting TCP Tahoe (a) vs TCP/Reno (b) cwnd_ curves over 802.3 LAN.`
+      ? `$ ns prg3.tcl\n$ awk -f prg3.awk f1.tr > a\n$ awk -f prg3.awk f2.tr > b\n$ xgraph a b\n  -> Plotting TCP Tahoe (a) vs TCP/Reno (b) cwnd_ curves over 802.3 LAN.${pdfNote}`
       : `Verification incomplete — review the failed check hints below.`;
     return { tests, ok, consoleOutput };
   }
@@ -457,9 +460,9 @@
         hint: 'Allocate byte[1024], pass (buf, 1024) to DatagramPacket, call ds.receive(dp), and decode with dp.getLength().'
       },
       {
-        name: 'Non-privileged UDP port (>= 1024) for Linux compatibility',
-        pass: rxPort !== null && rxPort >= 1024,
-        hint: 'Port 21 from the PDF throws BindException on Linux without root! Change both DSender and DReceiver to port 3000.'
+        name: 'Valid matching UDP port configured on both DSender and DReceiver',
+        pass: rxPort !== null && rxPort > 0 && txPort === rxPort,
+        hint: 'Use the same port in both DSender and DReceiver (PDF uses 21; on Linux without root use 3000).'
       },
       {
         name: 'Both files: Balanced curly braces & valid quotes',
@@ -469,8 +472,11 @@
     ];
 
     const ok = tests.every((t) => t.pass);
+    const portNote = rxPort !== null && rxPort < 1024
+      ? `\nNote: Matches exact PDF port ${rxPort}. On Linux lab machines without root, change ${rxPort} to 3000 in both files to avoid BindException.`
+      : '';
     const consoleOutput = ok
-      ? `Terminal 1 (start FIRST!): $ java DReceiver   [listening UDP :${rxPort}]\nTerminal 2: $ java DSender\n  Enter the Message and press ENTER to Send\n  Hello CANARA!!!\nTerminal 1 output:\n  Message from Server:\n  Hello CANARA!!!`
+      ? `Terminal 1 (start FIRST!): $ java DReceiver   [listening UDP :${rxPort}]\nTerminal 2: $ java DSender\n  Enter the Message and press ENTER to Send\n  Hello CANARA!!!\nTerminal 1 output:\n  Message from Server:\n  Hello CANARA!!!${portNote}`
       : `Verification incomplete — review the failed check hints below.`;
     return { tests, ok, consoleOutput };
   }
@@ -525,9 +531,9 @@
 
     const tests = [
       {
-        name: 'Declares class Leakybucket matching Leakybucket.java (fixes PDF pg12 mismatch)',
-        pass: /class\s+Leakybucket\b/.test(code),
-        hint: 'Rename PDF\'s "class pg12" to "class Leakybucket" so javac Leakybucket.java && java Leakybucket works.'
+        name: 'Declares class pg12 (exact PDF) or class Leakybucket',
+        pass: /class\s+(pg12|Leakybucket)\b/.test(code),
+        hint: 'Declare class pg12 (as in PDF page 32) or class Leakybucket (matching Leakybucket.java).'
       },
       {
         name: 'Reads bucket size, nop, datarate[] array, and output rate opr',
