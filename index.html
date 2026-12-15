@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#f8f7f4">
+  <title>CN Lab — 1-Day Exam Study &amp; Practice</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <button id="sidebarToggle" class="btn btn-sm mobile-only" aria-label="Menu">Menu</button>
+      <a class="site-title" id="brandHome" href="#overview">CN Lab</a>
+      <span class="site-sep">/</span>
+      <span class="site-meta" id="globalProgressText">0 of 10 tested</span>
+    </div>
+
+    <div class="topbar-right">
+      <span id="liveClock" class="live-clock" title="Current local time"></span>
+      <div class="timer-group">
+        <span id="timerDisplay" class="timer-display">25:00</span>
+        <button id="timerToggleBtn" class="btn btn-sm">Start</button>
+        <button id="timerPresetBtn" class="btn btn-sm btn-ghost" title="Switch timer duration (25m / 30m / 15m / 45m)">25m</button>
+        <button id="timerResetBtn" class="btn btn-sm btn-ghost" title="Reset timer">Reset</button>
+      </div>
+      <button id="themeToggleBtn" class="btn btn-sm btn-ghost">Dark</button>
+    </div>
+  </header>
+
+  <div class="shell">
+    <div id="sidebarBackdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-mobile-head mobile-only">
+        <span class="site-title">CN Lab</span>
+        <button id="sidebarCloseBtn" class="btn btn-sm btn-ghost" aria-label="Close menu">Close</button>
+      </div>
+      <nav class="nav-list">
+        <button class="nav-link active" data-view="dashboard">Study Plan</button>
+        <button class="nav-link" data-view="exam">Mock Exam</button>
+        <button class="nav-link" data-view="viva">Viva Q&amp;A</button>
+      </nav>
+
+      <div class="sidebar-heading">Programs 1&ndash;10</div>
+      <div id="programNavList" class="prog-list"></div>
+
+      <div class="sidebar-bottom">
+        <button id="resetProgressBtn" class="link-muted">Reset progress</button>
+      </div>
+    </aside>
+
+    <main id="mainContent" class="main" tabindex="-1"></main>
+  </div>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="data/curriculum.js"></script>
+  <script src="js/simulators.js"></script>
+  <script src="js/tester.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
